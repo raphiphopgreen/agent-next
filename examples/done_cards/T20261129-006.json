@@ -1,0 +1,52 @@
+{
+  "card_id": "T20261129-006",
+  "title": "v2项②回执链：审计测试+README升v2.0",
+  "created": "2026-11-29T22:50:12",
+  "created_by": "doubao-main",
+  "preferred_agent": "workbuddy",
+  "needs": [],
+  "claimed_by": "workbuddy",
+  "status": "done",
+  "heartbeat": "2026-11-29T23:18:25",
+  "started_at": "2026-11-29T23:15:39",
+  "depends_on": [],
+  "goal": "回执链 append-only 审计验证，总线规约文档升 v2.0",
+  "workspace": "C:\\Users\\Apple\\AgentBus",
+  "context_files": [
+    "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py",
+    "C:\\Users\\Apple\\AgentBus\\README_总线规约.md",
+    "C:\\Users\\Apple\\AgentBus\\_卡模板.json"
+  ],
+  "constraints": [
+    "测试一律用 C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe 直调：sys.path.insert(0, r'C:\\Users\\Apple\\AgentBus\\mcp_server'); import bus_mcp_server as b; b.HANDLERS['工具名'](参数字典)",
+    "测试卡一律 TEST 前缀命名，测完删卡文件+receipts 对应 .jsonl 清场，禁止留垃圾",
+    "只改本卡指定文件；如需改 bus_mcp_server.py，必须保持 13 个工具名与参数签名兼容，改动点写进 report",
+    "完成后产物放 artifacts\\<本卡号>\\ 目录，handback.report 写清：改了什么/测试结果/踩了什么坑",
+    "全程走领单 skill 流程：领单即写回执、每步更新 progress，不要一口气静默干完"
+  ],
+  "steps": [
+    "1. 写 mcp_server\\test_receipts_audit.py：一张测试卡连续 assign→claimed→doing→blocked→escalate→done 全状态链后 bus_read_receipts 断言：行数与状态变更数一致、时间戳单调不减、from/to 状态链无断裂、escalated 事件在案；清场",
+    "2. README_总线规约.md 新增第七节 v2.0 升级总览：13 工具清单表、六项升级逐项说明（依赖自动解锁/回执链/QA gate/能力路由/预算硬停/MCP 完整化）、回执链规约（receipts\\<card_id>.jsonl，append-only，字段 ts/card_id/actor/event/from/to/note）、QA gate 规约（工人 handback 前自跑+总控 bus_run_qa 复核）、预算硬停规约（budget.max_minutes 超限自动升决策卡，选项 A 延期/B 拆卡/C 弃单）、能力路由规约（needs 语法+agents.json+bus_route_preview 预演）"
+  ],
+  "qa_gates": [],
+  "budget": {
+    "max_minutes": 75
+  },
+  "progress": "两步全完成：①审计脚本 test_receipts_audit.py 写完并跑通——首跑 3/6 PASS 暴露 escalate 在 blocked 卡上漏写回执，修 t_escalate 后复跑 6/6 PASS 退出码 0，清场无残留 ②README 升 v2.0 并新增第七节 7 小节（13 工具清单表+六项升级说明+回执链/QA gate/预算硬停/能力路由四份规约+审计说明）",
+  "acceptance": [
+    "审计测试全 PASS 留档",
+    "README 第七节含六项升级说明与四份规约小节"
+  ],
+  "block_reason": "",
+  "handback": {
+    "artifacts": [
+      "C:\\Users\\Apple\\AgentBus\\mcp_server\\test_receipts_audit.py",
+      "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261129-006\\receipts_audit_log.txt",
+      "C:\\Users\\Apple\\AgentBus\\README_总线规约.md",
+      "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py"
+    ],
+    "report": "【改了什么】\n① 新增 mcp_server\\test_receipts_audit.py（回执链 append-only 审计脚本，可复跑）：一张 TEST- 前缀卡跑全状态链 pending→claimed→doing→blocked→escalate→done，对回执链跑六条硬断言（A1 行数==变更类调用次数 / A2 ts 单调不减 / A3 advanced 链无断裂且无跳号 / A4 escalated 在案且指向真决策卡 / A5 物理 append-only：每步历史行逐字不变+行数递增 / A6 孤儿回执被拒），测完自动清场（卡文件+receipts jsonl+决策卡），--keep 保留现场，退出码 0=全 PASS。\n② bus_mcp_server.py 只改 t_escalate 一处（其余 12 个工具零改动，13 个工具名与全部参数签名未变，已用脚本校验 TOOLS 与 HANDLERS 完全对齐）：原实现只在卡处于 doing/inbox 时写 escalated 回执，卡已在 blocked 时升级会漏记；改为无条件留痕（卡文件不存在也写一行带警告的记录），from/to 由「目录」改为「卡状态」。\n③ README_总线规约.md 标题升 v2.0（原 v1.0）+ 头部补一行版本说明 + 新增第七节「v2.0 升级总览」共 7 小节：7.1 13 工具清单表、7.2 六项升级逐项说明（依赖自动解锁/回执链/QA gate/能力路由/预算硬停/MCP 完整化）、7.3 回执链规约（文件+7 字段+7 事件字典+三条硬规矩）、7.4 QA gate 规约（双跑制）、7.5 预算硬停规约（A/B/C 三选项与默认倾向、token 预算不可观测的边界）、7.6 能力路由规约（子集匹配语义/优先级/预演）、7.7 审计说明。\n\n【测试结果】\n首跑 3/6 PASS（故意留证据）：A1 receipts=5 vs calls=6、A4 escalated=0、A5 snap=[0,1,2,3,4,4,5] —— 三条同时挂，根因是同一个：escalate 在 blocked 卡上不写回执。\n修 t_escalate 后复跑 6/6 PASS、退出码 0：回执 6 行逐行对得上（assigned→pending→claimed→doing→blocked→escalated→done），ts 单调不减，A5 快照 [0,1,2,3,4,5,6] 全部前缀一致（实证 append-only，不是看代码猜）。留档：artifacts\\T20261129-006\\receipts_audit_log.txt（2393 字节，含两次运行的关键行，末次为 6/6 PASS）。\n清场核对：全库 find TEST-* 为空，receipts\\ 下只剩真实卡 8 个 jsonl，无垃圾。\n\n【踩的坑】\n① bus_assign_task 不支持指定卡号前缀（内部固定 _next_card_id(\"T\")），做不到约束要求的「测试卡一律 TEST 前缀」→ 测试脚本改为按 v2 卡字段手搓 TEST 卡 + 用 bus_append_receipt 补 assigned 回执，这样既不污染真实卡号体系，又完整走了 append_receipt/advance/escalate/read_receipts 四个真实入口。建议 v2.1 给 assign 加 card_id 参数。\n② 决策卡号会回绕重用：_next_card_id(\"DEC-\") 靠扫现存文件取最大号，测完删卡后连跑两次都拿到 DEC-20261129-001。审计口径下这是隐患（同号不同事），建议改独立流水或带时间戳。\n③ escalated 回执原本只在 doing/inbox 写——v2 号称「全程回执」，实际在 blocked 态有洞，属真 bug 不是设计取舍，已修并复验。\n\n【下一步建议】\n① 总控验收可直接复跑 python mcp_server\\test_receipts_audit.py 看退出码（幂等，自动清场）；\n② 建议把 test_receipts_audit.py 挂成 T20261129-006 之后所有总线改造类卡的 qa_gates 门（command 一行即可），以后改 _receipt/advance 一律先过这道门；\n③ 上述两个未修项（assign 卡号前缀、DEC 号回绕）建议单开一张小卡，别塞进本卡扩写。"
+  },
+  "cost_note": "",
+  "review": "总控验收通过：审计脚本复跑全 PASS 退出码 0；六条硬断言含物理 append-only 验证；t_escalate 修复合理（blocked 状态升级漏记回执的边界），13 工具签名未变；README 第七节六项规约关键词全命中。"
+}

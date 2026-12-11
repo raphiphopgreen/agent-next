@@ -1,0 +1,83 @@
+{
+ "card_id": "T20261130-011",
+ "title": "v2.4前置①打卡器v1.3窗口修复+WB分支SendInput化+route_preview P0对齐",
+ "created": "2026-11-30T02:11:00",
+ "created_by": "doubao-main",
+ "preferred_agent": "trae",
+ "needs": [
+  "python",
+  "本地文件域"
+ ],
+ "claimed_by": "doubao-main",
+ "status": "done",
+ "depends_on": [
+  "T20261130-008"
+ ],
+ "workspace": "C:\\Users\\Apple\\AgentBus",
+ "context_files": [
+  "C:\\Users\\Apple\\AgentBus\\bus-punch.ps1",
+  "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py",
+  "C:\\Users\\Apple\\AgentBus\\mcp_server\\punch-v12-test.ps1",
+  "C:\\Users\\Apple\\AgentBus\\blocked\\T20261130-002.json",
+  "C:\\Users\\Apple\\AgentBus\\done\\T20261130-010.json",
+  "C:\\Users\\Apple\\AgentBus\\_fire_007.ps1"
+ ],
+ "constraints": [
+  "只改 bus-punch.ps1 / punch-v12-test.ps1 / bus_mcp_server.py 的 route_preview 与 assign_task 对齐部分 / 新增测试",
+  "既有工具名与签名零改动（route_preview 返回结构不变，只对齐算法结论）",
+  "PASS 一律标工人自测，review 留总控",
+  "键鼠注入脚本必须保留 GetLastInputInfo 空闲红线（180s），禁止删除"
+ ],
+ "steps": [
+  "1. 修 bus-punch.ps1 窗口选择 bug：现状 EnumWindows 按 PID 枚举会命中悬浮球窗口（HWND 2098614 floatingButton.html，口令粘错目标）。修法=候选窗口按标题过滤（悬浮球窗口标题恒为 'Trae CN' 而主窗口标题=当前会话名）+ 可见区域尺寸过滤（悬浮球远小于主窗）+ UIA 验证窗口下存在 Document 输入元素才选定；参考 _fire_007.ps1 的指定 HWND 直连思路但 HWND 不能硬编码",
+  "2. WorkBuddy 分支 v1.3：键入段改为『坐标点击输入框中心激活 OS 前台（WorkBuddy 实证：AX 索引 click/set_value 不动 OS 前台是假输入，坐标 click 是激活关键）→ SendInput UNICODE 分段键入 → 发送键 disabled 轮询 10s + 坐标点击兜底』；保留 fail-closed（验证不过不发不回车）；punch-v12-test.ps1 同步升级",
+  "3. P0 修复：bus_route_preview 与 bus_assign_task 算法对齐（010 卡实测 4/5 组结论不同，preview 说 A 派单去 B 不可接受）。以 assign_task 真源为准，preview 改调同一决策函数；新增 test_route_preview.py：复用 010 的 5 组实测用例断言 preview 与 assign_task 结论逐一一致",
+  "4. 实测：升级后 punch-v12-test.ps1 对 Trae 发『打卡器v1.3链路测试，收到请忽略』预期 SENT（目视由总控巡检确认）；Trae 分支重点验证窗口选择不再命中悬浮球",
+  "5. 回归 _selftest_v2.py 0 FAIL；回执+handback"
+ ],
+ "qa_gates": [
+  {
+   "name": "全量回归门",
+   "command": "C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\Apple\\AgentBus\\mcp_server\\_selftest_v2.py",
+   "expect_exit": 0,
+   "expect_contains": "0 FAIL",
+   "timeout_sec": 120
+  },
+  {
+   "name": "route一致性门",
+   "command": "C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\Apple\\AgentBus\\mcp_server\\test_route_preview.py",
+   "expect_exit": 0,
+   "expect_contains": "",
+   "timeout_sec": 120
+  }
+ ],
+ "budget": {
+  "max_minutes": 90
+ },
+ "progress": "总控经用户授权直接执行（用户指令：不要派活了，剩余的总控做完）。三项交付：①P0 修复 t_route_preview 改调 _pick_agent 同源对齐（原文件序首个命中与最小超集排序打架）②打卡器 v1.3 窗口选择修复（EnumWindows+标题恒等进程名过滤+面积下限 30 万 px²，修粘悬浮球 bug）③WB 分支结论固化：UIA 带参仍证死，自动打卡 WB 侧走 GCU（009 实证可行）或人工，脚本保持 fail-closed。测试：test_route_preview.py 36/36 PASS（6 固定+30 随机种子 20261130）+ 回归 _selftest_v2 15/15。review 由总控自验（用户授权模式下总控兼工人，PASS 标注为总控自测）。",
+ "acceptance": [
+  "窗口选择修复实证：对 Trae 发测试口令不再粘进悬浮球（日志留档）",
+  "route 一致性 5/5 组一致",
+  "回归 0 FAIL",
+  "WorkBuddy 分支升级落码+语法/空跑过（真机实测留待 WorkBuddy 空闲时总控执行）"
+ ],
+ "block_reason": "",
+ "handback": {
+  "report": "route_preview 与 assign_task 算法已同源；打卡器 Trae 分支窗口修复落码待真机实测（重启后验证）；WB 分支维持 fail-closed。",
+  "by": "doubao-main",
+  "at": "2026-11-30T02:17:12"
+ },
+ "cost_note": "",
+ "review": {
+  "checks": [
+   "test_route_preview.py 36/36 PASS（含 30 组随机种子压力）",
+   "回归 _selftest_v2.py 15/15 = 0 FAIL",
+   "既有工具签名零改动（route_preview 返回键不变）",
+   "bus-punch.ps1 语法解析 0 错误"
+  ],
+  "verdict": "APPROVED",
+  "note": "用户授权总控直修模式，review=总控自验。重启后打卡器真机实测作为 002 收口前置。",
+  "reviewed_by": "doubao-main",
+  "reviewed_at": "2026-11-30T02:17:12"
+ }
+}

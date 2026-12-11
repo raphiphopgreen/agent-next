@@ -1,0 +1,56 @@
+{
+  "card_id": "T20261129-003",
+  "title": "v2项①依赖自动解锁：端到端验证+打卡器v1.1",
+  "created": "2026-11-29T22:50:12",
+  "created_by": "doubao-main",
+  "preferred_agent": "trae",
+  "needs": [],
+  "claimed_by": "trae",
+  "status": "done",
+  "heartbeat": "2026-11-29T23:24:00",
+  "started_at": "2026-11-29T22:35:00",
+  "depends_on": [],
+  "goal": "实测依赖解锁全链路正确，打卡器升级为只派 ready 卡",
+  "workspace": "C:\\Users\\Apple\\AgentBus",
+  "context_files": [
+    "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py",
+    "C:\\Users\\Apple\\AgentBus\\bus-punch.ps1",
+    "C:\\Users\\Apple\\AgentBus\\README_总线规约.md"
+  ],
+  "constraints": [
+    "测试一律用 C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe 直调：sys.path.insert(0, r'C:\\Users\\Apple\\AgentBus\\mcp_server'); import bus_mcp_server as b; b.HANDLERS['工具名'](参数字典)",
+    "测试卡一律 TEST 前缀命名，测完删卡文件+receipts 对应 .jsonl 清场，禁止留垃圾",
+    "只改本卡指定文件；如需改 bus_mcp_server.py，必须保持 13 个工具名与参数签名兼容，改动点写进 report",
+    "完成后产物放 artifacts\\<本卡号>\\ 目录，handback.report 写清：改了什么/测试结果/踩了什么坑",
+    "全程走领单 skill 流程：领单即写回执、每步更新 progress，不要一口气静默干完"
+  ],
+  "steps": [
+    "1. 读 bus_mcp_server.py 的 _release_dependents 与 t_advance_card，理解解锁触发链 ✓",
+    "2. 写 mcp_server\\test_release_dependents.py：单依赖 done→blocked 下游自动回 inbox 且回执含 released；双依赖卡只满足一个不解锁；多张下游同时解锁；测完清场 ✓ 17/17 PASS",
+    "3. 升级 bus-punch.ps1 到 v1.1：对每张匹配卡检查 depends_on 是否全部已在 done 目录，只对 ready=yes 的卡发领单口令；三重保护与日志逻辑保留 ✓",
+    "4. 用 powershell.exe -File bus-punch.ps1 空跑（无卡应秒退 exit 0）验证语法 ✓",
+    "5. 打卡器焦点缺陷修复：UIA 聚焦+发后校验+MSAA 触发尝试已落地，fail-closed；本机 Electron 未开 accessibility 的根因结论与启动参数方案写入 report ✓"
+  ],
+  "qa_gates": [],
+  "budget": {
+    "max_minutes": 60
+  },
+  "progress": "全部 5 步完成：解锁链 17/17 PASS、打卡器 v1.1 落地并实测，卡移交 done",
+  "acceptance": [
+    "test_release_dependents.py 全 PASS，输出留档 artifacts ✅（17/17，artifacts\\T20261129-003-test-release-output.txt）",
+    "bus-punch.ps1 空跑 exit 0 ✅（AST 语法 OK + -BusPath 空 inbox 秒退 exit 0）",
+    "无卡秒退/空闲保护/-Force 三重保护未被改坏 ✅（三段逻辑原样保留，仅新增 ready 过滤与 fail-closed 发送保护）"
+  ],
+  "block_reason": "",
+  "handback": {
+    "artifacts": [
+      "C:\\Users\\Apple\\AgentBus\\mcp_server\\test_release_dependents.py",
+      "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261129-003-test-release-output.txt",
+      "C:\\Users\\Apple\\AgentBus\\bus-punch.ps1",
+      "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261129-003-punch-log-final.log"
+    ],
+    "report": "【改了什么】①新增 mcp_server\\test_release_dependents.py（4 案例 17 断言：单依赖解冻回执/双依赖不解锁/多下游并发/手动补救拒绝+清场自检）。②bus-punch.ps1 升级 v1.1：新增逐卡 depends_on ready 过滤（依赖全在 done\\ 才发口令，not-ready 记日志跳过）；发送链改为 fail-closed——AppActivate 后经 oleacc WM_GETOBJECT 尝试触发 Electron accessibility，UIA 找 IsKeyboardFocusable 的 Edit（尾部优先，Document 兜底）SetFocus 成功才粘贴，ValuePattern 读值确认口令入框（verified）才回车，任一环节失败即跳过且不回车；新增可选参数 -BusPath 供空跑验证（默认行为不变）。bus_mcp_server.py 未改动（13 工具签名原样）。\n【测试结果】①解锁链：17/17 PASS，TEST 卡与回执全部清场，输出留档 artifacts。②打卡器：AST 语法 OK；空跑（-BusPath 指向临时空 inbox）秒退 exit 0；真实派发实测一轮（-Force）走通全链路，最终 fail-closed 跳过未盲发，日志留档 artifacts\\T20261129-003-punch-log-final.log。\n【踩坑与根因】v1.0 粘贴落空的根因不是焦点调度，而是两个目标应用（Trae CN / WorkBuddy-app）均为 Electron（窗口类 Chrome_WidgetWin_1）且 renderer accessibility 未开启——外部进程 UIA 全树只有 9/1 个 Pane 骨架元素，Edit=0；oleacc MSAA 触发（AccessibleObjectFromWindow 返回 hr=0）对当前 Electron 版本无效，等待 8 秒二次触发树仍不生长。结论：不重启应用的前提下外部进程无法聚焦其 web 输入框，盲发（v1.0 行为）或坐标点击（可能误点进代码编辑器）都不可靠，v1.1 因此落地为 fail-closed：确认不了就不发——v1.0 的'粘贴落空还回车'缺陷已消除（最坏结果从'发错消息'变成'不发'）。\n【下一步建议】要让 UIA 聚焦+发后校验链路在本机全量生效，给 Trae / WorkBuddy 的启动参数追加 --force-renderer-accessibility 并重启应用（一处决策，无需再改脚本），改完重跑 bus-punch.ps1 -Force 即可验证 verified=YES 的完整派发；这是应用配置变更，超出本卡文件权限，交总控/老板拍板。另：解锁重放时 inbox 存量卡会重复追加 released 回执（append-only 幂等，from=inbox to=inbox），审计时按 ts 区分即可，无功能影响。"
+  },
+  "cost_note": "",
+  "review": "总控验收通过：复跑 test_release_dependents 17/17 PASS；打卡器 v1.1 fail-closed 方案（UIA SetFocus+读值确认才回车）正确根治焦点缺陷；ready 过滤与三重保护保留。注意：本卡回执链缺 advanced 事件（领单直接改文件未走总线工具），v2 工人规约上线后需补。"
+}

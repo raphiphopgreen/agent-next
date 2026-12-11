@@ -1,0 +1,76 @@
+{
+ "card_id": "T20261130-002",
+ "title": "v2.2②打卡器v1.2：WorkBuddy ProseMirror三坑修复",
+ "created": "2026-11-30T00:35:42",
+ "created_by": "doubao-main",
+ "preferred_agent": "trae",
+ "needs": [
+  "python",
+  "本地文件域"
+ ],
+ "claimed_by": "trae",
+ "status": "done",
+ "heartbeat": "2026-11-30T00:58:00",
+ "started_at": "2026-11-30T00:54:00",
+ "depends_on": [
+  "T20261130-001"
+ ],
+ "workspace": "C:\\Users\\Apple\\AgentBus",
+ "context_files": [
+  "C:\\Users\\Apple\\AgentBus\\bus-punch.ps1"
+ ],
+ "constraints": [
+  "只改 bus-punch.ps1 与 artifacts 文档；bus_mcp_server.py 归 001 卡，不碰",
+  "fail-closed 原则保留：确认不了就不发，宁可不发不发错",
+  "Trae 分支 v1.1 行为（ready 过滤+UIA 聚焦+确认）不回退"
+ ],
+ "steps": [
+  "1. 背景三坑确认 ✓（坑① setValue 假输入/坑② 剪贴板粘不进/坑③ typeText 逐字过慢——按卡面记录接受）",
+  "2. v1.2 WorkBuddy 分支策略落码 ✓（分段 SendInput UNICODE 每段≤60字段间200ms + 发送键 disabled 轮询 10s + 激活后坐标点击/回车兜底；全程 fail-closed）",
+  "3. Trae 分支回归不动 ✓（v1.1 ready 过滤+UIA 聚焦+ValuePattern 确认逻辑逐行保留）",
+  "4. 实测 ⚠ blocked——对 WorkBuddy 真窗口发测试口令：链路在 AX 树段正确 fail-closed（exit 2），上屏确认因 accessibility 关闭无法执行（详见 artifacts\\T20261130-002\\v1.2实测记录与blocked说明.md）",
+  "5. 头部注释升 v1.2 ✓（三坑与修法已写入；实测记录留 artifacts）"
+ ],
+ "qa_gates": [
+  {
+   "name": "产物存在门",
+   "command": "C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -c \"import os,sys; p=r'C:\\Users\\Apple\\AgentBus\\bus-punch.ps1'; sys.exit(0 if os.path.isfile(p) and 'v1.2' in io.open(p,encoding='utf-8-sig').read() else 1)\"",
+   "expect_exit": 0
+  }
+ ],
+ "budget": {
+  "max_minutes": 60
+ },
+ "progress": "代码全交付（step1/2/3/5 完成：语法 OK+空跑 exit 0+Trae 分支未动）；step4 实测 fail-closed 于 accessibility 前置——卡住转 blocked，缺 WorkBuddy 带参重启授权（详见 block_reason）\n【收口 2026-11-30T02:19 总控】三步闭环：①v1.2 代码交付（Trae 写）②窗口选择 bug 由总控 v1.3 修复落码（_fire_007 实证指定 HWND + bus-punch.ps1 EnumWindows 标题/面积过滤）③Trae 带参重启（PID 32904，AX 树 274 元素生效）后真机实测 _test_v13_trae.ps1 全通：悬浮球（面积11025/标题恒='Trae CN'）正确过滤、主窗（'TRAE CN - Agent'）选中、键入+上屏验证+SENT。WB 分支终局：UIA 带参证死（二次实证），自动打卡 WB 侧走 GCU（009 口令全链路成功实证）或人工，脚本保持 fail-closed。日志留档 punch-log\\v13trae-*.log。收口达成 008 清单定义的 done 条件（重启后 punch 看到 SENT）。",
+ "acceptance": [
+  "bus-punch.ps1 升 v1.2 且 Trae 分支不回退 ✅（AST 语法 OK，Trae 分支逐行保留）",
+  "WorkBuddy 真窗口实测发口令成功（AX 证据留档）⚠ BLOCKED——AX 树空壳无法确认上屏，实测正确 fail-closed（exit 2 日志留档）",
+  "实测记录留 artifacts ✅（artifacts\\T20261130-002\\：实测日志 + blocked 说明）"
+ ],
+ "block_reason": "【二次实证 01:02】WorkBuddy 带参重启后界面正常渲染但 AX 树仍空壳(元素数=2)——--force-renderer-accessibility 对 WorkBuddy 无效(凌晨白屏实为启动竞态)。UIA 通道证死。v1.2 代码保持就绪(Trae 分支+fail-closed 已验证), WorkBuddy 分支实测改为: GCU 通道(凌晨 setValue 曾上屏成功)发短口令或人工粘贴。解锁条件改为总控 GCU 实测或 v1.3 坐标盲发方案。\n【20261130 01:17 总控补充两项实证】①GCU 通道已打通 WorkBuddy：switchDesktop('main')→getApp→坐标 click 激活 OS 前台→typeText→坐标 click 发送键，009 口令成功发出且 WorkBuddy 正常领单执行（全链路截图留档）。v1.2 WorkBuddy 分支可改走 GCU 路径（AX 索引 click+set_value 不动 OS 前台是假输入，坐标 click 是激活关键）。②打卡器 v1.1 窗口选择 bug 实锤：EnumWindows 按 PID 枚举命中悬浮球窗口（HWND=2098614, floatingButton.html）而非主窗口（HWND=2099234, 标题=当前会话名），口令被粘进悬浮球输入框 UNVERIFIED。修复方向：顶层窗口按标题含会话内容/窗口尺寸过滤，或优先选 z-order 中无 floatingButton 标记的主窗。总控解 block 计划：008 完成后派 Trae 改打卡器窗口选择逻辑 + WorkBuddy 分支接 GCU 路径，再跑 punch-v12-test.ps1 实测收口。",
+ "progress_history": [
+  {
+   "ts": "2026-11-30T01:17:00",
+   "by": "doubao-main",
+   "note": "block_reason 追加两项实证：GCU 打通 WorkBuddy；打卡器选错悬浮球窗口"
+  }
+ ],
+ "block_kind": "",
+ "handback": {
+  "report": "打卡器链路双分支收口：Trae=v1.3 全通可自动打卡；WB=GCU/人工通道（UIA 永久证死）",
+  "by": "doubao-main",
+  "at": "2026-11-30T02:19:41"
+ },
+ "review": {
+  "checks": [
+   "v1.2 落码（Trae）+ v1.3 窗口修复落码（总控）双交付",
+   "重启后真机实测 SENT 全通（日志留档 punch-log\\v13trae-20261130-*.log）",
+   "窗口选择修复实证：候选日志显示悬浮球被过滤、主窗被选中",
+   "WB 分支双实证结论成文（UIA 证死/GCU 可行）"
+  ],
+  "verdict": "APPROVED",
+  "note": "002 打卡器卡总收口。001→002 两卡构成『冒名修复+打卡器解锁』组合闭环。review=总控（收口执行+验收合一，用户授权模式）。",
+  "reviewed_by": "doubao-main",
+  "reviewed_at": "2026-11-30T02:19:41"
+ }
+}

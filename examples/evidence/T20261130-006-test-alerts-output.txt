@@ -1,0 +1,23 @@
+== ① blocked停滞（15 分钟阈值） ==
+  PASS  ① 正例：心跳 20 分钟的 blocked 卡触发告警  | [blocked停滞] TEST-AL-B1（告警测试 TEST-AL-B1）blocked 已 20 分钟无心跳（阈值 15）—— 该催责任人或转决策
+  PASS  ① 反例：心跳新鲜的 blocked 卡不触发
+== ② 决策待拍板 ==
+  PASS  ② 正例：decision 为空触发告警  | [决策待拍板] DEC-20261130-901（告警测试决策 DEC-20261130-901）related=TEST-AL-REF 选项已备好但 decision 为空 —— 等老板选 A/B/C
+  PASS  ② 反例：已拍板卡不触发
+== ③ inbox滞留（30 分钟阈值） ==
+  PASS  ③ 正例：停留 40 分钟触发告警  | [inbox滞留] TEST-AL-I1（告警测试 TEST-AL-I1）派给 trae 已停留 40 分钟无人领（阈值 30）—— 查通道/打卡器/依赖
+  PASS  ③ 反例：新鲜卡不触发滞留告警（ag-free 无 doing 占位，也不会撞互斥）
+== ④ 并发互斥预警 ==
+  PASS  ④ 正例：同组 doing 占位触发互斥告警  | [并发互斥] TEST-AL-M1 目标组 ag-mut 已有 doing 卡，现在领单会被拒 —— 等该组收口或改派其他通道
+  PASS  ④ 反例：无 doing 占位的组不触发
+== 既有返回键零变化 ==
+  PASS  键集合与 v2.1 完全一致（只加过 blocked_by_kind，无删除无改名）  | ['alerts', 'blocked', 'blocked_by_kind', 'decisions', 'doing', 'done', 'inbox', 'summary']
+  PASS  summary 计数键保留  | inbox=6 doing=2 blocked=3 done=19 decisions=4 alerts=10
+== 清场 ==
+已删除 9 个测试文件: TEST-AL-I1.json, TEST-AL-I2.json, TEST-AL-M1.json, TEST-AL-M2.json, TEST-AL-D1.json, TEST-AL-B1.json, TEST-AL-B2.json, DEC-20261130-901.json, DEC-20261130-902.json
+  PASS  Z1 清场后无 TEST-AL 残留卡
+  PASS  Z2 清场后无告警测试 DEC 残留
+  PASS  Z3 清场后无 TEST-AL 残留回执
+
+汇总: 13/13 PASS
+ALL PASS

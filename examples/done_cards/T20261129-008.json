@@ -1,0 +1,51 @@
+{
+  "card_id": "T20261129-008",
+  "title": "v2项⑤能力路由：agents.json校准+路由矩阵测试",
+  "created": "2026-11-29T22:50:12",
+  "created_by": "doubao-main",
+  "preferred_agent": "workbuddy",
+  "needs": [],
+  "claimed_by": "workbuddy",
+  "status": "done",
+  "heartbeat": "2026-11-29T23:25:11",
+  "started_at": "2026-11-29T23:22:33",
+  "depends_on": [],
+  "goal": "能力表按真实能力校准，路由矩阵 ≥8 组全测",
+  "workspace": "C:\\Users\\Apple\\AgentBus",
+  "context_files": [
+    "C:\\Users\\Apple\\AgentBus\\agents.json",
+    "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py"
+  ],
+  "constraints": [
+    "测试一律用 C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe 直调：sys.path.insert(0, r'C:\\Users\\Apple\\AgentBus\\mcp_server'); import bus_mcp_server as b; b.HANDLERS['工具名'](参数字典)",
+    "测试卡一律 TEST 前缀命名，测完删卡文件+receipts 对应 .jsonl 清场，禁止留垃圾",
+    "只改本卡指定文件；如需改 bus_mcp_server.py，必须保持 13 个工具名与参数签名兼容，改动点写进 report",
+    "完成后产物放 artifacts\\<本卡号>\\ 目录，handback.report 写清：改了什么/测试结果/踩了什么坑",
+    "全程走领单 skill 流程：领单即写回执、每步更新 progress，不要一口气静默干完"
+  ],
+  "steps": [
+    "1. 核对修订 agents.json：逐 agent 审 capabilities 真实性（有疑问的能力删掉或核实，如 trae 的'飞书写入'是否真实可用），补真实能力（联网检索/长时任务等），更新 cost_note；name 字段不许改",
+    "2. 写 mcp_server\\test_capability_routing.py：≥8 组 needs 断言路由正确（tdx数据→trae；文档写作→workbuddy；全自动CLI→harness；tdx+python 组合→trae；生僻能力→any；含停用 agent 独有能力的组合→绕开停用者；route_preview 与 assign_task 实卡路由一致性抽查 1 组）；测完清场"
+  ],
+  "qa_gates": [],
+  "budget": {
+    "max_minutes": 45
+  },
+  "progress": "两步全完成：①agents.json 逐 agent 核能力——移除 2 条与 trae 已核实实现重复的飞书声明（workbuddy 飞书写入、doubao 飞书全家桶）+ doubao 多模态，全部落档 capabilities_unverified，每 agent 加 evidence 核实依据，name 四未改 ②路由矩阵脚本 test_capability_routing.py 首跑 16/18（C5b 暴露空 needs 预演/实派不一致真 bug），修 t_route_preview 后 18/18 PASS 退出码 0，清场回滚无残留",
+  "acceptance": [
+    "路由测试 ≥8 组全 PASS 留档",
+    "agents.json 修订后无虚假能力且 name 未变"
+  ],
+  "block_reason": "",
+  "handback": {
+    "artifacts": [
+      "C:\\Users\\Apple\\AgentBus\\mcp_server\\test_capability_routing.py",
+      "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261129-008\\routing_matrix_log.txt",
+      "C:\\Users\\Apple\\AgentBus\\agents.json",
+      "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py"
+    ],
+    "report": "【改了什么】\n① agents.json 逐 agent 核 capabilities 真实性并重写（name 四个全未改）：trae 7 项全保留（飞书写入核实为真：base-append-1127.py 用 C:\\Users\\Apple\\.lark_realname\\<本机凭证文件> 取访问令牌 直写 bitable，台账有「18 条写入成功」记录）；workbuddy 移除「飞书写入」→ 移入 capabilities_unverified（本机有 lark-unified 技能与凭证文件但无实操成功痕迹，且与 trae 已核实通道重复，重复声明会让飞书类活派给未跑通的通道），补 3 项连接器实测能力（腾讯文档/金山文档/腾讯会议，connector 状态 connected）；doubao 移除「飞书全家桶」「多模态」→ 移入 unverified（前者与 trae 重复无实现证据，后者本机无可核实证据）；harness 4 项保留但在 evidence 里写明「本机无痕迹，来源=总控注册；它是这两项能力的唯一可执行方，故保留而非剔除，首次派单先给 5 分钟小卡验活」。每个 agent 新增 evidence 字段写核实依据；文件头新增 _核校口径/_核校记录。\n② 新增 mcp_server\\test_capability_routing.py（18 条断言，可复跑）：C1 name 未变 / C2 专有能力无重复声明（python、本地文件域、文档写作、联网检索 视为共享底座不算重复）/ C2b 飞书类能力只归 trae / C2c 移出项有落档 / C3 evidence 非空 / C4 九组路由矩阵 / G6b-G6c 停用 agent 双向验证 / C5a-C5b 预演与实派一致性（含空 needs 边界）/ C6 清场。\n③ bus_mcp_server.py 只改 t_route_preview 一处（13 工具名与参数签名未变）：空 needs 原本命中「空集是任何能力子集」→ 落到文件第一个 agent（trae），而 t_assign_task 对空 needs 走假值判断落 any，两个入口结论不一致；改为空 needs → any，与实派对齐。\n\n【测试结果】\n首跑 16/18：两条 FAIL 各有价值——C2 是我自己的断言写太粗（把 python/本地文件域 这类共享底座也判成重复声明，已按「专有能力才判重」修正）；C5b 是真 bug（preview([])=trae vs assign(needs=[])=any）。\n修 t_route_preview 后复跑 18/18 PASS、退出码 0。九组矩阵全部按预期落位：tdx数据→trae、文档写作→workbuddy、全自动CLI→harness、tdx+python→trae、量子退火调参→any、停用独有→any、腾讯文档→workbuddy、python→trae、飞书写入→trae。停用验证做成双向：登记 active=false 的 TEST agent 占独有能力 → 不被命中；同一 agent 改成 active=true → 立刻被命中，证伪「其实是没登记上」这种假阳性。\n清场：agents.json 用快照回滚（TEST agent 已撤，现文件里只有 trae/workbuddy/doubao/harness），assign_task 造的两张 T 卡（T20261129-011/012）与回执已删，无残留。\n留档：artifacts\\T20261129-008\\routing_matrix_log.txt（末次 18/18 PASS）。\n\n【踩的坑】\n① 路由是「按文件顺序取第一个命中」不是「最优匹配」：needs=[\"python\"] 会全派给 trae（哪怕 workbuddy 也有 python 且更省算力）。这是设计现状不是 bug，README 7.6 已写明，但派单时极易踩——建议 v2.1 改「最小超集优先」打分。\n② 空 needs 的一致性坑（已修）：预演说 trae、实派去 any，如果信预演就会误判。\n③ 停用 agent 的测试不能只测一次「没命中」：没命中可能是「被停用绕开」也可能是「根本没登记上」，必须再打开复测一次才能定性——单向断言会放过假阳性。\n④ harness 能力本机零痕迹，我没有它的证据，但不能据此删它（外部 CLI 通道，本机无痕迹≠不存在）。这类「无法核实但唯一可执行」的声明，处理原则=保留 + evidence 里写明待验 + 建议先给小卡验活，而不是一刀切除。\n\n【下一步建议】\n① 总控可复跑 python mcp_server\\test_capability_routing.py 看退出码（幂等，自动回滚 agents.json）；\n② 建议三件套一起挂 qa_gates：test_receipts_audit.py / test_mcp_protocol.py / test_capability_routing.py；\n③ 待决（超出本卡）：路由打分改「最小超集优先」、harness 验活卡。"
+  },
+  "cost_note": "",
+  "review": "总控终验通过：路由矩阵复跑全 PASS 清场干净；agents.json 重写质量高——trae 飞书写入有实操证据保留，workbuddy/doubao 虚能力移入 unverified 并补连接器实测能力，name 四个未动。"
+}

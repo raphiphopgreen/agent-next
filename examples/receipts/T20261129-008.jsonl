@@ -1,0 +1,4 @@
+{"ts": "2026-11-29T22:50:12", "card_id": "T20261129-008", "actor": "doubao-main", "event": "assigned", "from": "", "to": "inbox", "note": "派单 agent=workbuddy 路由方式=explicit"}
+{"ts": "2026-11-29T23:22:33", "card_id": "T20261129-008", "actor": "workbuddy", "event": "advanced", "from": "pending", "to": "claimed", "note": "已领单（workbuddy），开始核 capabilities 真实性与路由矩阵"}
+{"ts": "2026-11-29T23:25:11", "card_id": "T20261129-008", "actor": "workbuddy", "event": "advanced", "from": "claimed", "to": "done", "note": "两步全完成：①agents.json 逐 agent 核能力——移除 2 条与 trae 已核实实现重复的飞书声明（workbuddy 飞书写入、doubao 飞书全家桶）+ doubao 多模态，全部落档 capabilities_unv"}
+{"ts": "2026-11-29T23:34:12", "card_id": "T20261129-008", "actor": "doubao-main", "event": "reviewed", "from": "", "to": "", "note": "总控终验通过"}

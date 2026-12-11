@@ -1,0 +1,98 @@
+{
+ "_说明": "Agent Next v2.1 能力注册表：能力路由依据。needs 是 capabilities 的子集才算匹配；active=false 不参与派单；concurrency_group 为并发互斥组（同组同时只允许一张 doing 卡，第二张领单会被总线拒绝，缺省=agent 自身 name）；track_record 为战绩计数（assigned 接单数 / ontime 按时完成数 / overbudget 超预算数），由总线在领单与完成时回填，供后续路由按历史成绩排序。预算/成本字段供积分路由。",
+ "_核校口径": "capabilities 只收【本机可核实】或【唯一可执行方】的能力；与已核实实现重复的声明一律移除并记入 capabilities_unverified + 原因。匹配语义 = set(needs) ⊆ set(capabilities)，按本文件顺序取第一个命中（不是最优匹配）。",
+ "_核校记录": "2026-11-29 23:22 by workbuddy（卡 T20261129-008）：逐 agent 核 capabilities 真实性，移除 2 条与 trae 已核实实现重复的飞书声明；name 字段全部未改。 ｜ 2026-11-30 by workbuddy（卡 T20261129-014）：按 v2.1 加 concurrency_group 与 track_record，name/capabilities 未动。 ｜ 2026-11-30 by doubao-main（003 验活卡证伪）: harness active=true→false，路由不再派卡给无通道 agent。",
+ "agents": [
+  {
+   "name": "trae",
+   "capabilities": [
+    "python",
+    "本地文件域",
+    "tdx数据",
+    "代码工程",
+    "trading-desk工程",
+    "回测脚本",
+    "飞书写入"
+   ],
+   "capabilities_unverified": [],
+   "evidence": "python/本地文件域/代码工程/回测脚本：工程目录下 100+ 个 .py 实测存在（trading-desk/amo-ribbon.py 38KB 等）；tdx数据：C:\\new_tdx64\\vipdoc 目录存在且脚本直读 .day；trading-desk工程：台账/全周复盘/数据链齐备；飞书写入：base-append-1127.py 用 C:\\Users\\Apple\\.lark_realname\\<本机凭证文件> 取访问令牌 直写 bitable，台账记『已写入飞书实名号 Base 18 条』= 有实现+有凭证+有成功痕迹（唯一核实为真的飞书通道）",
+   "cost_note": "本地工程主力：重读轻写、需严格台账口径的工程类任务优先；飞书 Base 写入的既成通道",
+   "active": true,
+   "concurrency_group": "trae",
+   "track_record": {
+    "assigned": 1,
+    "ontime": 1,
+    "overbudget": 0
+   }
+  },
+  {
+   "name": "workbuddy",
+   "capabilities": [
+    "python",
+    "本地文件域",
+    "文档写作",
+    "数据汇总",
+    "联网检索",
+    "腾讯文档",
+    "金山文档",
+    "腾讯会议"
+   ],
+   "capabilities_unverified": [
+    "飞书写入"
+   ],
+   "evidence": "python/本地文件域：Python312 直调脚本实测；文档写作：资金面周报 15.3KB 已交付；数据汇总：三源资金面汇总实测；联网检索：WebSearch/WebFetch 可用；腾讯文档/金山文档/腾讯会议：连接器状态 connected（tencent-docs / kdocs / tmeet）实测可调。飞书写入移出 capabilities 的理由：本机有 lark-unified 技能与凭证文件但无实操成功痕迹，且 trae 已有核实为真的同类通道，重复声明会导致飞书类活派给未跑通的通道",
+   "cost_note": "文档写作/数据汇总/联网检索类轻任务优先，省本地算力；不做飞书 Base 写入（走 trae）",
+   "active": true,
+   "concurrency_group": "workbuddy",
+   "track_record": {
+    "assigned": 1,
+    "ontime": 1,
+    "overbudget": 0
+   }
+  },
+  {
+   "name": "doubao",
+   "capabilities": [
+    "python",
+    "本地文件域",
+    "联网检索",
+    "文档写作",
+    "总控验收"
+   ],
+   "capabilities_unverified": [
+    "飞书全家桶",
+    "多模态"
+   ],
+   "evidence": "python/本地文件域/联网检索/文档写作/总控验收：总控本体职责（拆单派单/巡检/验收/合并）由本总线运行记录佐证（22:50 一次派 8 张卡、回填 review 字段）。飞书全家桶移出：与 trae 已核实通道重复且无实现证据；多模态移出：本机无可核实证据，若确有请 register 时附证据",
+   "cost_note": "总控本体，随时可用；验收合并与决策卡组装专用，不接执行类重活",
+   "active": true,
+   "concurrency_group": "doubao",
+   "track_record": {
+    "assigned": 24,
+    "ontime": 24,
+    "overbudget": 24
+   }
+  },
+  {
+   "name": "harness",
+   "capabilities": [
+    "python",
+    "本地文件域",
+    "全自动CLI",
+    "长时任务"
+   ],
+   "capabilities_unverified": [],
+   "evidence": "本机无痕迹（无工程目录/无剧本/无日志），能力声明来源=总控注册；harness 为外部 CLI 通道，本机无痕迹不等于不存在，故保留（它是这两项能力的唯一可执行方）而非剔除。首次派单建议先给一张 5 分钟小卡验活",
+   "cost_note": "A档全自动通道：急活/夜间活/无人值守优先；先验活再压重活",
+   "active": false,
+   "concurrency_group": "harness",
+   "track_record": {
+    "assigned": 0,
+    "ontime": 0,
+    "overbudget": 0
+   }
+  }
+ ],
+ "_并发组说明": "同一 concurrency_group 的 agent 互斥：因为 trae 与 workbuddy 都跑在同一台机器、共用同一份文件域与同一个屏幕焦点，并发领单会互相踩键盘与文件。若将来拆到不同机器/不同账号，再把不同 agent 归入同一组才会变成『同一个 agent 自己不许并行』。",
+ "_战绩说明": "track_record 三计数语义：assigned=被派且成功领单的次数；ontime=在 budget.max_minutes 内 done 的次数；overbudget=被 bus_check_budget 判定超限的次数。初始全 0，总线回填前不得手填伪造战绩。"
+}

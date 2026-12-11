@@ -1,0 +1,20 @@
+[PASS] 1a 派卡带 qa_gates
+[PASS] 1b QA 跑门通过
+[PASS] 2a 下游卡入 inbox ready=no
+[PASS] 2b done 返回 released_dependents
+[PASS] 2c 下游卡已从 blocked 移回 inbox
+[PASS] 2d 下游卡回执链含 released 事件
+[PASS] 3a 超限检出
+[PASS] 3b 强制挂起
+[PASS] 3c 超限卡已转 blocked
+[PASS] 3d 自动生成决策卡
+[PASS] 3e 正常卡不受影响
+[PASS] 4a 回执链 assigned→advanced→qa-run 全记录
+[PASS] 4b 上游卡 done 回执在案
+[PASS] 5a needs 路由到 trae
+[PASS] 5b 未匹配能力回退 any
+
+清场：删除测试文件 9 个
+总线复位: inbox=2 doing=1 blocked=1 done=19 decisions=2 alerts=5
+
+===== 自测结果: 15 PASS / 0 FAIL =====

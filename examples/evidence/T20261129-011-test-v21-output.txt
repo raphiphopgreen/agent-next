@@ -1,0 +1,31 @@
+== 案例 A：并发组互斥（同 agent 缺省同组） ==
+  PASS  A1 第一张领单成功  | {'ok': True, 'card_id': 'TEST-V21-A1', 'status': 'claimed', 'folder': 'doing', 'released_dependents': [], 'msg': '卡已更新'}
+  PASS  A2 同组第二张被拒 ok=False  | {'ok': False, 'concurrency_conflict': True, 'msg': '并发组冲突：组 trae-test 已有 doing 卡 TEST-V21-A1（持有人 trae-test），卡 TEST-V21-A2 保持原状未领'}
+  PASS  A3 被拒卡保持 inbox 原状  | ('inbox',)
+  PASS  A4 第一张 done 后放行  | {'ok': True, 'card_id': 'TEST-V21-A2', 'status': 'claimed', 'folder': 'doing', 'released_dependents': [], 'msg': '卡已更新'}
+== 案例 B：rejected 拒单 ==
+  PASS  B1 缺 reject_reason 被拒  | {'ok': False, 'msg': '拒单被拒绝：reject_reason 必填（卡 TEST-V21-B 保持原状 claimed）'}
+  PASS  B2 缺 reason 卡保持 doing 原状  | ('doing',)
+  PASS  B3 带 reason 拒单成功卡回 inbox  | ({'ok': True, 'card_id': 'TEST-V21-B', 'status': 'rejected', 'folder': 'inbox', 'released_dependents': [], 'msg': '卡已更新'}, 'inbox')
+  PASS  B4 status=rejected 且 claimed_by 清空  | {'status': 'rejected', 'claimed_by': ''}
+  PASS  B5 reject_reason 已入库  | 与并行卡冲突，让 workbuddy 领
+  PASS  B6 rejected 卡可被重新领  | {'ok': True, 'card_id': 'TEST-V21-B', 'status': 'claimed', 'folder': 'doing', 'released_dependents': [], 'msg': '卡已更新'}
+== 案例 C：canceled 撤单 ==
+  PASS  C1 工人撤单被拒  | {'ok': False, 'msg': '撤单被拒绝：canceled 仅总控 actor=doubao-main 可执行（工人 trae-test 撤卡 TEST-V21-C1 被拒，卡保持原状）'}
+  PASS  C2 卡保持 doing 原状  | doing
+  PASS  C3 总控撤单成功归档 done  | ({'ok': True, 'card_id': 'TEST-V21-C1', 'status': 'canceled', 'folder': 'done', 'released_dependents': [], 'msg': '卡已更新'}, 'done')
+  PASS  C4 status=canceled 且 canceled_by 记录  | {'status': 'canceled', 'by': 'doubao-main'}
+  PASS  C5 未领卡显式传 actor 也可撤  | {'ok': True, 'card_id': 'TEST-V21-C2', 'status': 'canceled', 'folder': 'done', 'released_dependents': [], 'msg': '卡已更新'}
+  PASS  C6 无 actor 无 claimed_by 的撤单被拒  | {'ok': False, 'msg': '撤单被拒绝：canceled 仅总控 actor=doubao-main 可执行（工人 ? 撤卡 TEST-V21-C2 被拒，卡保持原状）'}
+== 案例 D：block_kind 校验与统计 ==
+  PASS  D1 缺省 block_kind=waiting_input  | waiting_input
+  PASS  D2 非法 block_kind 回退 waiting_input  | waiting_input
+  PASS  D3 get_status blocked 行含 block_kind  | {'TEST-V21-D1': 'waiting_auth', 'TEST-V21-D2': 'waiting_dependency', 'TEST-V21-D3': 'waiting_input'}
+  PASS  D4 blocked_by_kind 按类统计  | {'waiting_auth': 1, 'waiting_dependency': 1, 'waiting_input': 1}
+== 清场 ==
+已删除 16 个测试文件: TEST-V21-D1.json, TEST-V21-D2.json, TEST-V21-D3.json, TEST-V21-A1.json, TEST-V21-A2.json, TEST-V21-B.json, TEST-V21-C1.json, TEST-V21-C2.json, TEST-V21-A1.jsonl, TEST-V21-A2.jsonl, TEST-V21-B.jsonl, TEST-V21-C1.jsonl, TEST-V21-C2.jsonl, TEST-V21-D1.jsonl, TEST-V21-D2.jsonl, TEST-V21-D3.jsonl
+  PASS  Z1 清场后无 TEST-V21 残留卡
+  PASS  Z2 清场后无 TEST-V21 残留回执
+
+汇总: 22/22 PASS
+ALL PASS

@@ -1,0 +1,73 @@
+{
+ "card_id": "T20261130-006",
+ "title": "v2.3②bus_get_status加alerts主动推送",
+ "created": "2026-11-30T01:02:01",
+ "created_by": "doubao-main",
+ "preferred_agent": "trae",
+ "needs": [
+  "python",
+  "本地文件域"
+ ],
+ "claimed_by": "trae",
+ "status": "done",
+ "heartbeat": "2026-11-30T01:36:00",
+ "started_at": "2026-11-30T01:28:00",
+ "depends_on": [
+  "T20261130-005"
+ ],
+ "workspace": "C:\\Users\\Apple\\AgentBus",
+ "context_files": [
+  "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py"
+ ],
+ "constraints": [
+  "同 005：只改 server+新增测试；返回结构只加键不改既有键（向后兼容）；领单 skill v2 流程"
+ ],
+ "steps": [
+  "1. bus_get_status alerts 四类告警落码 ✓（①blocked停滞 heartbeat>BLOCK_STALE_MIN=15 ②决策待拍板 decision 空 ③inbox滞留 created>INBOX_IDLE_MIN=30 ④并发互斥 同组 doing 占位；阈值写成模块常量 BLOCK_STALE_MIN/INBOX_IDLE_MIN 可调）",
+  "2. 8.5『等待必须被喊出来』机制化 ✓（真实总线实测 5 条告警：002 blocked停滞 + 007/008 inbox滞留 + 007/008 并发互斥）",
+  "3. test_alerts.py ✓ 13/13 PASS（四类各 1 正例 1 反例 + 既有键零变化 + 清场）",
+  "4. 回归 _selftest_v2.py ✓ 0 FAIL（QA gate 自跑 actor=trae all_pass=True）"
+ ],
+ "qa_gates": [
+  {
+   "name": "全量回归门",
+   "command": "C:\\Users\\Apple\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\Apple\\AgentBus\\mcp_server\\_selftest_v2.py",
+   "expect_exit": 0,
+   "expect_contains": "0 FAIL",
+   "timeout_sec": 120
+  }
+ ],
+ "budget": {
+  "max_minutes": 60
+ },
+ "progress": "全部 4 步完成：13/13 新测试 + 回归 0 FAIL + 真总线 5 条告警实测触发 + QA 门署名 trae，卡移交 done（用时约 8 分钟，预算 60 内）",
+ "acceptance": [
+  "新测试全 PASS 留档 artifacts\\T20261130-006\\ ✅（T20261130-006-test-alerts-output.txt，13/13，工人自测）",
+  "回归 0 FAIL ✅（T20261130-006-selftest-regression.txt；bus_run_qa actor=trae all_pass=True）",
+  "alerts 四类告警实测触发 ✅（真总线 5 条：blocked停滞/inbox滞留×2/并发互斥×2，文本含卡号与阈值可定位）"
+ ],
+ "block_reason": "",
+ "handback": {
+  "artifacts": [
+   "C:\\Users\\Apple\\AgentBus\\mcp_server\\bus_mcp_server.py",
+   "C:\\Users\\Apple\\AgentBus\\mcp_server\\test_alerts.py",
+   "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261130-006-test-alerts-output.txt",
+   "C:\\Users\\Apple\\AgentBus\\artifacts\\T20261130-006-selftest-regression.txt"
+  ],
+  "report": "【改了什么】只改 bus_mcp_server.py 两处 + 新增 test_alerts.py。①模块常量：BLOCK_STALE_MIN=15 / INBOX_IDLE_MIN=30（与 STALE_MINUTES 同区，可调）；②t_get_status 在 decisions 循环后、summary 前追加四类告警（全部进既有 alerts 数组，[类别] 前缀+卡号+阈值+行动建议格式）：①blocked 卡心跳超 15 分钟 ②decisions 卡 decision 为空（文本含 related_card）③inbox 卡 created 超 30 分钟无人领（文本含 preferred_agent）④同 concurrency_group（复用 011 的 _agent_group，未注册 agent 缺省=自身名）已有 doing 卡时同组 pending 卡的互斥预警。返回结构只加内容不加键——alerts 数组本身是既有键，summary 计数格式不变；无删除无改名（测试键集合断言 8 键与 v2.1 完全一致）。\n【测试结果（工人自测，actor=trae）】①test_alerts.py 13/13 PASS：四类各 1 正例 1 反例（正例断言类别前缀+卡号在告警文本，反例断言卡号不在）+键集合零变化+summary 保留+清场三断言（TEST-AL 卡/DEC 测试卡/回执零残留）。②回归 15/15=0 FAIL。③真实总线冒烟：5 条告警全部为四类新告警实测触发——[blocked停滞] 002 卡 40 分钟（真实卡住卡被喊出来了）、[inbox滞留]+[并发互斥] 007/008（总控刚派的新卡，因我 006 doing 占 trae 组而预警）。总控巡检读 alerts 即可掌握全部等待点，8.5 纪律已机制化。\n【与并行卡的协调点】④并发互斥告警与 011 的领单互斥共用 _agent_group；agents.json 由 WorkBuddy 维护，本卡只读；007/008 两张新卡（v2.3③④）在我收卡前派入 inbox，互斥告警会在我领单后自然消解。\n【坑】①首轮 2 FAIL 均测试自身：③反例用了 trae 组卡，撞上我自己的 006 doing 卡触发的互斥告警（server 逻辑正确），反例改用无占位虚构组；键集合断言手滑漏列 doing 键。教训：告警测试的反例必须选'与所有告警源隔离'的 agent/时间组合。\n【下一步建议】①007/008 卡可按依赖顺序继续；②建议后续给 alerts 加 include_ack 机制（总控确认过的告警不再重复喊），避免长期 blocked 卡每轮巡检重复刷屏；③打卡器 v1.2 blocked 卡（002）正被本机制监控，WorkBuddy 带参重启后即可收口。"
+ },
+ "cost_note": "",
+ "review": {
+  "checks": [
+   "回归门复跑 _selftest_v2.py: 15/15=0 FAIL exit=0",
+   "专项四检: alerts 接入 bus_get_status / blocked 告警 / DEC 告警 / inbox 告警关键词 全 PASS",
+   "工人自测 test_alerts.py 13/13 PASS（四类正反例+既有键零变化）",
+   "真总线实测: blocked 停滞的 002 卡触发告警（8.5『等待必须被喊出来』从纪律升级为机制实锤）",
+   "QA 门回执署名 trae（actor 纪律维持）"
+  ],
+  "verdict": "APPROVED",
+  "note": "总控真验收通过。四类告警（blocked 无心跳/DEC 未决/inbox 滞留/同组互斥）全部落码，真总线 alerts=3 已生效。存档 artifacts\\MASTER_ACCEPT_v23.txt",
+  "reviewed_by": "doubao-main",
+  "reviewed_at": "2026-11-30T01:40:42"
+ }
+}

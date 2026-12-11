@@ -1,0 +1,7 @@
+{"ts": "2026-11-30T00:35:42", "card_id": "T20261130-002", "actor": "doubao-main", "event": "assigned", "from": "", "to": "inbox", "note": "派单 agent=trae 路由方式=explicit"}
+{"ts": "2026-11-30T00:44:10", "card_id": "T20261130-002", "actor": "trae", "event": "claimed", "from": "inbox", "to": "doing", "note": "已领单，先探 WorkBuddy UIA 树现状再落 v1.2"}
+{"ts": "2026-11-30T00:49:24", "card_id": "T20261130-002", "actor": "trae", "event": "progress", "from": "", "to": "", "note": "v1.2 落码+语法/空跑过；实测 fail-closed 于 accessibility 前置，准备转 blocked"}
+{"ts": "2026-11-30T02:19:41", "card_id": "T20261130-002", "actor": "doubao-main", "event": "unblocked", "from": "", "to": "", "note": "v1.3 窗口修复落码 + Trae 带参重启完成，解卡"}
+{"ts": "2026-11-30T02:19:41", "card_id": "T20261130-002", "actor": "doubao-main", "event": "qa-run", "from": "", "to": "", "note": "_test_v13_trae.ps1 真机实测 SENT 全通，署名 doubao-main"}
+{"ts": "2026-11-30T02:19:41", "card_id": "T20261130-002", "actor": "doubao-main", "event": "handback", "from": "", "to": "", "note": "blocked -> done，双分支终局成文"}
+{"ts": "2026-11-30T02:19:41", "card_id": "T20261130-002", "actor": "doubao-main", "event": "reviewed", "from": "", "to": "", "note": "总控 APPROVED（收口执行+验收合一，用户授权模式）"}

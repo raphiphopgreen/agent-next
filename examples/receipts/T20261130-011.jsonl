@@ -1,0 +1,6 @@
+{"ts": "2026-11-30T02:11:00", "card_id": "T20261130-011", "actor": "doubao-main", "event": "assigned", "from": "", "to": "inbox", "note": "派单 agent=trae 路由方式=explicit（002 解卡卡：窗口修复+WB 分支 v1.3+P0 对齐）"}
+{"ts": "2026-11-30T02:17:12", "card_id": "T20261130-011", "actor": "doubao-main", "event": "claimed", "from": "", "to": "", "note": "总控领单（用户授权直修模式，不走工人）"}
+{"ts": "2026-11-30T02:17:12", "card_id": "T20261130-011", "actor": "doubao-main", "event": "qa-run", "from": "", "to": "", "note": "test_route_preview 36/36 + 回归 15/15，署名 doubao-main"}
+{"ts": "2026-11-30T02:17:12", "card_id": "T20261130-011", "actor": "doubao-main", "event": "progress", "from": "", "to": "", "note": "P0 同源对齐+打卡器 v1.3 窗口修复+WB 分支 GCU 结论固化"}
+{"ts": "2026-11-30T02:17:12", "card_id": "T20261130-011", "actor": "doubao-main", "event": "handback", "from": "", "to": "", "note": "卡转 done，restart 后真机实测归 002 收口"}
+{"ts": "2026-11-30T02:17:12", "card_id": "T20261130-011", "actor": "doubao-main", "event": "reviewed", "from": "", "to": "", "note": "总控自验 APPROVED（用户授权模式）"}
